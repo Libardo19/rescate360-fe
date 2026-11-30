@@ -2,10 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
 import '../../../../app/theme/app_colors.dart';
 import '../../../../shared/widgets/curvas_de_nivel.dart';
 import '../../../../shared/widgets/galeria_fotos.dart';
 import '../../../../shared/widgets/primary_button.dart';
+import '../../../mapa/presentation/viewmodels/mapa_viewmodel.dart';
 import '../../data/models/reporte_model.dart';
 import '../viewmodels/reportes_viewmodel.dart';
 import '../widgets/selector_tipo_incidente.dart';
@@ -128,6 +130,8 @@ class _ReportesScreenState extends ConsumerState<ReportesScreen> {
     final cantidadMios = todos.where((r) => r.esMio).length;
     final verificados = todos.where((r) => r.estado == EstadoReporteCiudadano.verificado).length;
     final lista = _filtrar(todos);
+    // La misma posición que usa el mapa del inicio: con ella cada tarjeta dice a cuánto está
+    final posicion = ref.watch(mapaViewModelProvider.select((s) => s.posicion));
 
     final Widget contenido;
     if (estado.isLoading && todos.isEmpty) {
@@ -163,7 +167,8 @@ class _ReportesScreenState extends ConsumerState<ReportesScreen> {
         sliver: SliverList.separated(
           itemCount: lista.length,
           separatorBuilder: (_, __) => const SizedBox(height: 10),
-          itemBuilder: (_, i) => _TarjetaReporte(reporte: lista[i], onTap: () => _verDetalle(lista[i])),
+          itemBuilder: (_, i) =>
+              _TarjetaReporte(reporte: lista[i], posicion: posicion, onTap: () => _verDetalle(lista[i])),
         ),
       );
     }
@@ -488,9 +493,20 @@ class _ChipTipo extends StatelessWidget {
 
 class _TarjetaReporte extends StatefulWidget {
   final ReporteCiudadano reporte;
+  final ({double lat, double lng})? posicion;
   final VoidCallback onTap;
 
-  const _TarjetaReporte({required this.reporte, required this.onTap});
+  const _TarjetaReporte({required this.reporte, required this.onTap, this.posicion});
+
+  /// "A 2.3 km de ti" (o "2.3 km · Calle 12" si tiene dirección). Sin GPS, el lugar tal cual.
+  String get lugar {
+    final r = reporte;
+    final p = posicion;
+    if (p == null || r.lat == null || r.lng == null) return r.lugar;
+    final metros = Geolocator.distanceBetween(p.lat, p.lng, r.lat!, r.lng!);
+    final distancia = metros < 1000 ? '${metros.round()} m' : '${(metros / 1000).toStringAsFixed(1)} km';
+    return r.lugarSinDireccion ? 'A $distancia de ti' : '$distancia · ${r.lugar}';
+  }
 
   @override
   State<_TarjetaReporte> createState() => _TarjetaReporteState();
@@ -592,7 +608,7 @@ class _TarjetaReporteState extends State<_TarjetaReporte> {
                           const SizedBox(width: 2),
                           Expanded(
                             child: Text(
-                              r.lugar,
+                              widget.lugar,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(color: AppColors.textMuted, fontSize: 12),

@@ -1,7 +1,9 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rescate360/features/alertas/data/models/alerta_model.dart';
 import 'package:rescate360/features/check_in/data/models/check_in_model.dart';
+import 'package:rescate360/features/centros_ayuda/data/models/centro_ayuda_model.dart';
 import 'package:rescate360/features/guia_emergencia/data/models/guia_model.dart';
+import 'package:rescate360/features/donaciones/data/models/donacion_model.dart';
 import 'package:rescate360/features/mapa/data/models/marcador_mapa_model.dart';
 import 'package:rescate360/features/perfil/data/models/contacto_emergencia_model.dart';
 import 'package:rescate360/features/personas_desaparecidas/data/models/persona_desaparecida.dart';
@@ -246,5 +248,58 @@ void main() {
     expect(caso.cancelable, isFalse);
     expect(caso.estadoEtiqueta, 'Atendido');
     expect(ReporteCiudadano.fromJson(json).estado, EstadoReporteCiudadano.atendido);
+  });
+
+  test('CampanaOut → CampanaModel', () {
+    final campana = CampanaModel.fromJson({
+      'id': 'c1',
+      'titulo': 'Mercados',
+      'descripcion': 'Familias afectadas',
+      'categoria': 'alimentos',
+      'meta': 200,
+      'unidad': 'mercados',
+      'fecha_fin': '2026-11-15',
+      'activa': true,
+      'organizacion_id': null,
+      'creado_en': '2026-10-29T10:00:00Z',
+      'recaudado': 50,
+      'propia': false,
+    });
+    expect(campana.avance, 0.25);
+    expect(campana.fechaFinTexto, '15/11/2026');
+  });
+
+  test('CentroAyudaOut → CentroAyudaModel (con la distancia si se pidió cerca)', () {
+    final centro = CentroAyudaModel.fromJson({
+      'id': 'c1',
+      'nombre': 'Albergue Coliseo',
+      'tipo': 'albergue',
+      'estado': 'activo',
+      'direccion': 'Calle 16',
+      'recursos_disponibles': 'Agua y colchonetas',
+      'gestionado_por': 'u1',
+      'organizacion_id': null,
+      'ubicacion': {'lat': 10.46, 'lng': -73.25},
+      'distancia_m': 2350.4,
+    });
+    expect(centro.tipoEtiqueta, 'Albergue');
+    expect(centro.distanciaTexto, '2.4 km');
+    expect(centro.activo, isTrue);
+  });
+
+  test('Reporte del mapa: lugar con coordenadas, no "Cerca de ti"', () {
+    final r = ReporteCiudadano.desdePuntoMapa({
+      'id': 'r9',
+      'tipo': 'robo',
+      'titulo': 'Robo',
+      'detalle': 'En la esquina',
+      'estado': 'verificado',
+      'lat': 10.4631,
+      'lng': -73.2532,
+      'propio': false,
+      'actualizado_en': '2026-11-29T10:00:00Z',
+    });
+    expect(r.lugar, '10.4631, -73.2532');
+    expect(r.lugarSinDireccion, isTrue);
   });
 }
