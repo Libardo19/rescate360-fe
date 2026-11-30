@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../core/errors/exceptions.dart';
 import '../../../auth/presentation/viewmodels/auth_viewmodel.dart';
+import '../../../mapa/presentation/viewmodels/mapa_viewmodel.dart';
 import '../../data/models/contacto_emergencia_model.dart';
 import '../../data/repositories/perfil_repository.dart';
 
@@ -37,6 +38,7 @@ class PerfilViewModel {
   Future<String?> autorizarUbicacion(bool aceptado) => _hacer(() async {
         await _repo.autorizarUbicacion(aceptado);
         _ref.invalidate(autorizaUbicacionProvider);
+        if (aceptado) _ref.read(mapaViewModelProvider.notifier).reenviarUbicacion();
       });
 
   /// Ley 1581: borra (anonimiza) la cuenta y cierra la sesión.

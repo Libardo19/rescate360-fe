@@ -56,6 +56,8 @@ class MapaViewModel extends StateNotifier<MapaState> {
   DateTime? _ultimoEnvio;
   ({double lat, double lng})? _ultimaEnviada;
   bool _pausado = false;
+  // El backend respondió que no hay autorización: no se insiste hasta que la dé
+  bool _sinAutorizacion = false;
 
   Future<void> iniciar() async {
     state = state.copyWith(cargando: true, error: null, permisoBloqueado: false);
@@ -92,6 +94,8 @@ class MapaViewModel extends StateNotifier<MapaState> {
   Future<void> _actualizar({bool completo = false}) async {
     final posicion = state.posicion;
     if (posicion == null || (_pausado && !completo)) return;
+    // Aunque no se mueva, la ubicación se renueva: las alertas solo cuentan las de menos de 24 h
+    _enviarUbicacion(posicion);
     try {
       final respuesta = await _repo.puntos(lat: posicion.lat, lng: posicion.lng, desde: completo ? null : _desde);
       _desde = respuesta.generadoEn;
@@ -112,7 +116,16 @@ class MapaViewModel extends StateNotifier<MapaState> {
 
   Future<void> recargar() => _actualizar(completo: true);
 
+  /// El usuario acaba de autorizar su ubicación: se manda ya, sin esperar al siguiente ciclo.
+  void reenviarUbicacion() {
+    _sinAutorizacion = false;
+    _ultimoEnvio = null;
+    final p = state.posicion;
+    if (p != null) _enviarUbicacion(p);
+  }
+
   void _enviarUbicacion(({double lat, double lng}) p) {
+    if (_sinAutorizacion) return;
     final ahora = DateTime.now();
     final anterior = _ultimaEnviada;
     final movido = anterior == null ||
@@ -122,7 +135,9 @@ class MapaViewModel extends StateNotifier<MapaState> {
     _ultimoEnvio = ahora;
     _ultimaEnviada = p;
     // Si el usuario no ha autorizado el uso de su ubicación, el backend lo rechaza y el mapa sigue igual
-    _repo.enviarMiUbicacion(p.lat, p.lng).catchError((_) {});
+    _repo.enviarMiUbicacion(p.lat, p.lng).catchError((Object e) {
+      if (ApiException.desde(e).codigo == 'CONSENTIMIENTO_UBICACION_REQUERIDO') _sinAutorizacion = true;
+    });
   }
 
   @override
