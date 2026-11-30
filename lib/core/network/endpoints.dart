@@ -57,6 +57,12 @@ class Endpoints {
   // Guía de emergencia
   static const guia = '/guia-emergencia';
 
+  // Centros de ayuda (albergues, comedores, puestos médicos y centros de acopio)
+  static const centrosAyuda = '/centros-ayuda';
+
+  // Donaciones (la app no recibe pagos: solo muestra las campañas)
+  static const campanas = '/campanas';
+
   // Mapa en vivo
   static const mapa = '/mapa';
 }
