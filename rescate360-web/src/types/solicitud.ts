@@ -3,7 +3,7 @@ export type EstadoSolicitud = 'pendiente' | 'en_proceso' | 'atendida' | 'cancela
 // "pendiente" = la IA todavía no la clasificó
 export type Prioridad = 'pendiente' | 'baja' | 'media' | 'alta' | 'critica'
 export type TipoAyuda = 'medica' | 'alimentaria' | 'refugio' | 'rescate' | 'ropa' | 'otro'
-export type OrigenSolicitud = 'manual' | 'acelerometro' | 'sos'
+export type OrigenSolicitud = 'manual' | 'acelerometro' | 'sos' | 'mesh'
 
 // AtencionOut: la asignación más reciente que no se canceló (null si nadie lo ha tomado).
 // El backend solo la manda a la organización y al super admin.
@@ -74,3 +74,6 @@ export interface CambiosSolicitud {
 
 // Regla del negocio: la prioridad manual del administrador prevalece sobre la de la IA.
 export const prioridadEfectiva = (s: Solicitud): Prioridad => s.prioridadManual ?? s.prioridadIA
+
+// Las solicitudes SOS (directas o por malla Bluetooth) nacen con prioridad crítica automática, sin IA.
+export const esSOS = (s: Pick<Solicitud, 'origen'>): boolean => s.origen === 'sos' || s.origen === 'mesh'

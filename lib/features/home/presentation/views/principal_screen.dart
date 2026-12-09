@@ -5,6 +5,7 @@ import '../../../../app/theme/app_colors.dart';
 import '../../../auth/presentation/viewmodels/auth_viewmodel.dart';
 import '../../../mapa/presentation/views/mapa_emergencia_screen.dart';
 import '../../../perfil/presentation/views/mas_screen.dart';
+import '../../../perfil/presentation/widgets/pregunta_ubicacion.dart';
 import '../../../reportes/presentation/views/mis_reportes_screen.dart';
 import '../widgets/barra_ciudadano.dart';
 import 'home_screen.dart';
@@ -23,6 +24,13 @@ class _PrincipalScreenState extends ConsumerState<PrincipalScreen> {
 
   // Las pestañas se construyen la primera vez que se visitan.
   final Set<int> _visitadas = {0};
+
+  @override
+  void initState() {
+    super.initState();
+    // Ley 1581: la ubicación se comparte solo si el usuario lo acepta; se le pregunta una vez
+    WidgetsBinding.instance.addPostFrameCallback((_) => preguntarUbicacionSiHaceFalta(context, ref));
+  }
 
   void _irA(int i) => setState(() {
         _indice = i;

@@ -26,6 +26,9 @@ class ReporteCiudadano {
   final String descripcion;
   final DateTime fecha;
   final String lugar;
+
+  /// True si [lugar] son solo coordenadas (el reporte no trae dirección escrita)
+  bool get lugarSinDireccion => RegExp(r'^-?\d+\.\d+, -?\d+\.\d+$').hasMatch(lugar);
   final bool esMio;
   final EstadoReporteCiudadano estado;
   // URLs (relativas al API) de las fotos
@@ -92,7 +95,7 @@ class ReporteCiudadano {
         tipoEtiqueta: json['titulo'] as String?,
         descripcion: json['detalle'] as String,
         fecha: DateTime.parse(json['actualizado_en'] as String).toLocal(),
-        lugar: 'Cerca de ti',
+        lugar: '${(json['lat'] as num).toStringAsFixed(4)}, ${(json['lng'] as num).toStringAsFixed(4)}',
         esMio: json['propio'] as bool? ?? false,
         estado: EstadoReporteCiudadano.desde(json['estado'] as String),
         lat: (json['lat'] as num?)?.toDouble(),

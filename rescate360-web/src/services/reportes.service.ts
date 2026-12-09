@@ -1,6 +1,6 @@
 import { api, consulta, urlArchivo, USE_MOCK, type Pagina } from './api'
 import type { Reporte, ReporteApi, TipoSugerido } from '../types/reporte'
-import { aAtencion } from '../types/solicitud'
+import { aAtencion, type Prioridad } from '../types/solicitud'
 
 const TIPOS_MOCK: TipoSugerido[] = [
   { valor: 'accidente', etiqueta: 'Accidente' },
@@ -91,6 +91,15 @@ export async function rechazarReporte(id: string, motivo: string): Promise<Repor
 export async function marcarDuplicado(id: string, duplicadoDeId: string): Promise<Reporte> {
   if (USE_MOCK) return cambiarMock(id, { estado: 'duplicado', duplicadoDeId })
   return patch(`/reportes/${id}/marcar-duplicado`, { duplicado_de_id: duplicadoDeId })
+}
+
+// Administrador de la organización o super admin: prevalece sobre la prioridad sugerida por la IA
+export async function fijarPrioridadReporte(
+  id: string,
+  prioridadManual: Exclude<Prioridad, 'pendiente'>,
+): Promise<Reporte> {
+  if (USE_MOCK) return cambiarMock(id, { prioridadManual })
+  return patch(`/reportes/${id}/prioridad`, { prioridad_manual: prioridadManual })
 }
 
 // Solo el super admin

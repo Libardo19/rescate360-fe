@@ -16,7 +16,9 @@ class ApiClient {
       : dio = Dio(BaseOptions(
           baseUrl: Env.apiBaseUrl,
           connectTimeout: const Duration(seconds: 10),
-          receiveTimeout: const Duration(seconds: 20),
+          // La API en Azure se duerme sin uso y tarda ~30 s en despertar: con 20 s la primera
+          // petición del día fallaba como "sin conexión"
+          receiveTimeout: const Duration(seconds: 45),
           headers: {'Accept': 'application/json'},
         )) {
     dio.interceptors.addAll([

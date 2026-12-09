@@ -26,7 +26,7 @@ export const aSolicitud = (s: SolicitudApi): Solicitud => ({
   fecha: s.creado_en,
   estado: s.estado,
   prioridadIA: s.prioridad_ia,
-  motivoIA: s.razonamiento_ia ?? (s.origen === 'sos' ? 'SOS: nace con prioridad crítica.' : SIN_IA),
+  motivoIA: s.razonamiento_ia ?? (s.origen === 'sos' || s.origen === 'mesh' ? 'Prioridad crítica automática por emergencia SOS.' : SIN_IA),
   prioridadManual: s.prioridad_manual,
   organizacionId: s.organizacion_manual_id ?? s.organizacion_objetivo_id,
   atencion: aAtencion(s.atencion),
