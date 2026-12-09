@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Search, X, CheckCircle2, XCircle, Copy, Building2, Image as ImagenIcono, Sparkles } from 'lucide-react'
+import { Search, X, CheckCircle2, XCircle, Copy, Building2, Image as ImagenIcono, Sparkles, UserCog } from 'lucide-react'
 import {
   listarReportes,
   listarTipos,
@@ -7,6 +7,7 @@ import {
   rechazarReporte,
   marcarDuplicado,
   asignarOrganizacionReporte,
+  fijarPrioridadReporte,
 } from '../../services/reportes.service'
 import { listarOrganizaciones } from '../../services/organizaciones.service'
 import { mensajeDeError } from '../../services/api'
@@ -254,7 +255,7 @@ export default function ReportesPage() {
                   </td>
                   <td className="px-5 py-3 text-right">
                     <button onClick={() => abrir(r)} className="text-sm font-semibold text-panel-primary hover:underline">
-                      Ver detalle
+                      Gestionar
                     </button>
                   </td>
                 </tr>
@@ -276,11 +277,18 @@ export default function ReportesPage() {
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-xl font-semibold tracking-[-0.02em]">{seleccionado.tipoEtiqueta}</h2>
-                <span
-                  className={`mt-2 inline-block rounded-full px-3 py-1 text-xs font-medium ${colorEstado[seleccionado.estado]}`}
-                >
-                  {etiquetaEstado[seleccionado.estado]}
-                </span>
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span
+                    className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${colorEstado[seleccionado.estado]}`}
+                  >
+                    {etiquetaEstado[seleccionado.estado]}
+                  </span>
+                  <span
+                    className={`inline-block rounded-full px-3 py-1 text-xs font-medium ${colorPrioridad[prioridadEfectivaReporte(seleccionado)]}`}
+                  >
+                    Prioridad: {etiquetaPrioridad[prioridadEfectivaReporte(seleccionado)]}
+                  </span>
+                </div>
               </div>
               <button onClick={() => setSeleccionado(null)} aria-label="Cerrar">
                 <X size={20} />
@@ -326,6 +334,31 @@ export default function ReportesPage() {
                   Confianza: {Math.round(seleccionado.confianzaIA * 100)}%
                 </p>
               )}
+            </div>
+
+            <div className="mt-5">
+              <p className="flex items-center gap-2 text-sm font-semibold">
+                <UserCog size={16} className="text-panel-primary" /> Prioridad manual
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {(['critica', 'alta', 'media', 'baja'] as const).map((p) => (
+                  <button
+                    key={p}
+                    disabled={guardando}
+                    onClick={() => guardar(() => fijarPrioridadReporte(seleccionado.id, p))}
+                    className={`rounded-lg border px-4 py-2 text-sm font-medium transition disabled:opacity-50 ${
+                      seleccionado.prioridadManual === p
+                        ? 'border-panel-primary bg-panel-primary text-white'
+                        : 'border-panel-border text-panel-text-soft hover:bg-panel-bg'
+                    }`}
+                  >
+                    {etiquetaPrioridad[p]}
+                  </button>
+                ))}
+              </div>
+              <p className="mt-1 text-xs text-panel-text-muted">
+                Si defines una prioridad manual, prevalece sobre la sugerencia de la IA.
+              </p>
             </div>
 
             {seleccionado.evidencias.length > 0 && (

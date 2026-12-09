@@ -9,7 +9,7 @@ import Semaforo from '../../components/panel/Semaforo'
 import { useAhora, minutosDesde } from '../../utils/espera'
 import CeldaVoluntario from '../../components/CeldaVoluntario'
 import type { Organizacion } from '../../types/organizacion'
-import { prioridadEfectiva } from '../../types/solicitud'
+import { esSOS, prioridadEfectiva } from '../../types/solicitud'
 import type { Solicitud, CambiosSolicitud, EstadoSolicitud, Prioridad, TipoAyuda } from '../../types/solicitud'
 
 const etiquetaTipo: Record<TipoAyuda, string> = {
@@ -235,13 +235,19 @@ export default function SolicitudesPage() {
                       {etiquetaPrioridad[prioridad]}
                     </span>
                     <p className="mt-1 text-[11px] text-panel-text-muted">
-                      {s.prioridadManual ? 'Manual' : s.prioridadIA === 'pendiente' ? 'Sin clasificar' : 'Sugerida por IA'}
+                      {s.prioridadManual
+                        ? 'Manual'
+                        : esSOS(s)
+                          ? 'Automática (SOS)'
+                          : s.prioridadIA === 'pendiente'
+                            ? 'Sin clasificar'
+                            : 'Sugerida por IA'}
                     </p>
                   </td>
                   <td className="px-5 py-3 font-medium">
-                    {s.origen === 'sos' ? (
+                    {esSOS(s) ? (
                       <span className="inline-flex items-center gap-1 text-red-600">
-                        <Siren size={14} /> SOS
+                        <Siren size={14} /> {s.origen === 'mesh' ? 'SOS (Mesh)' : 'SOS'}
                       </span>
                     ) : (
                       etiquetaTipo[s.tipo]
@@ -293,7 +299,9 @@ export default function SolicitudesPage() {
             <div className="flex items-start justify-between">
               <div>
                 <h2 className="text-xl font-semibold tracking-[-0.02em]">
-                  Ayuda {etiquetaTipo[seleccionada.tipo].toLowerCase()}
+                  {esSOS(seleccionada)
+                    ? `Emergencia SOS${seleccionada.origen === 'mesh' ? ' (Mesh)' : ''}`
+                    : `Ayuda ${etiquetaTipo[seleccionada.tipo].toLowerCase()}`}
                 </h2>
                 <p className="mt-1 text-xs text-panel-text-muted">{formatearFecha(seleccionada.fecha)}</p>
               </div>
@@ -319,16 +327,32 @@ export default function SolicitudesPage() {
               </div>
             </dl>
 
-            <div className="mt-5 rounded-xl bg-panel-bg p-4 text-sm">
-              <p className="flex items-center gap-2 font-semibold">
-                <Sparkles size={16} className="text-panel-info" />
-                Sugerencia de la IA:
-                <span className={`rounded-full px-2 py-0.5 text-xs ${colorPrioridad[seleccionada.prioridadIA]}`}>
-                  {etiquetaPrioridad[seleccionada.prioridadIA]}
-                </span>
-              </p>
-              <p className="mt-1 text-panel-text-soft">{seleccionada.motivoIA}</p>
-            </div>
+            {esSOS(seleccionada) ? (
+              <div className="mt-5 rounded-xl bg-red-50 p-4 text-sm dark:bg-red-950/30">
+                <p className="flex items-center gap-2 font-semibold text-red-900 dark:text-red-200">
+                  <Siren size={16} className="text-red-600" />
+                  Prioridad automática (SOS):
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${colorPrioridad[seleccionada.prioridadIA]}`}>
+                    {etiquetaPrioridad[seleccionada.prioridadIA]}
+                  </span>
+                </p>
+                <p className="mt-1 text-panel-text-soft">
+                  Las alertas SOS nacen con prioridad crítica de forma automática (sin pasar por IA) y aparecen de
+                  inmediato en el mapa sin requerir confirmación previa.
+                </p>
+              </div>
+            ) : (
+              <div className="mt-5 rounded-xl bg-panel-bg p-4 text-sm">
+                <p className="flex items-center gap-2 font-semibold">
+                  <Sparkles size={16} className="text-panel-info" />
+                  Sugerencia de la IA:
+                  <span className={`rounded-full px-2 py-0.5 text-xs ${colorPrioridad[seleccionada.prioridadIA]}`}>
+                    {etiquetaPrioridad[seleccionada.prioridadIA]}
+                  </span>
+                </p>
+                <p className="mt-1 text-panel-text-soft">{seleccionada.motivoIA}</p>
+              </div>
+            )}
 
             <div className="mt-5">
               <p className="flex items-center gap-2 text-sm font-semibold">
