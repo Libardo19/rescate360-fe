@@ -19,6 +19,7 @@ class ReportesCiudadanoViewModel extends AsyncNotifier<List<ReporteCiudadano>> {
   Future<String?> crear({
     required String tipo,
     required String descripcion,
+    String? direccion,
     required double lat,
     required double lng,
     required List<XFile> archivos,
@@ -27,6 +28,7 @@ class ReportesCiudadanoViewModel extends AsyncNotifier<List<ReporteCiudadano>> {
       final nuevo = await ref.read(reportesRepositoryProvider).crear(
           tipo: tipo,
           descripcion: descripcion,
+          direccion: direccion,
           lat: lat,
           lng: lng,
           archivos: archivos);
@@ -50,6 +52,7 @@ final tiposReporteProvider =
 
 /// Detalle completo de un reporte con sus fotos (GET /reportes/{id}). Lo usan el detalle de la
 /// pestaña Reportes y la hoja del mapa. El backend lo da si es tuyo o si ya está verificado.
-final detalleReporteProvider = FutureProvider.autoDispose.family<ReporteCiudadano, String>(
+final detalleReporteProvider =
+    FutureProvider.autoDispose.family<ReporteCiudadano, String>(
   (ref, id) => ref.watch(reportesRepositoryProvider).detalle(id),
 );

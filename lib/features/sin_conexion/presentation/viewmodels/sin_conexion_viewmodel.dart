@@ -14,6 +14,23 @@ import '../../../../core/offline/sync_worker.dart';
 import '../../../../core/permissions/permissions_service.dart';
 import '../../../auth/presentation/viewmodels/auth_viewmodel.dart';
 
+final loteReportesBluetoothProvider =
+    StreamProvider.autoDispose.family<List<MensajeOffline>, String>(
+  (ref, receptorId) => ref
+      .watch(nearbyMeshProvider)
+      .reportes
+      .where((lote) => lote.receptorId == receptorId)
+      .map((lote) => lote.mensajes),
+);
+
+final historialBluetoothProvider =
+    FutureProvider.autoDispose.family<List<MensajeOffline>, String>(
+  (ref, receptorId) {
+    ref.watch(loteReportesBluetoothProvider(receptorId));
+    return ref.watch(offlineQueueProvider).reportesRecibidos(receptorId);
+  },
+);
+
 class SinConexionState {
   // El teléfono está anunciando y buscando por Bluetooth para pasar mensajes
   final bool relevoActivo;

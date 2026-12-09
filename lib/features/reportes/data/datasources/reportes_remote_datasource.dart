@@ -22,6 +22,7 @@ class ReportesRemoteDatasource {
   Future<ReporteCiudadano> crear({
     required String tipo,
     required String descripcion,
+    String? direccion,
     required double lat,
     required double lng,
     required List<XFile> archivos,
@@ -29,6 +30,7 @@ class ReportesRemoteDatasource {
     final datos = FormData.fromMap({
       'tipo': tipo,
       'descripcion': descripcion,
+      if (direccion != null) 'direccion': direccion,
       'lat': lat.toString(),
       'lng': lng.toString(),
       'archivos': [
@@ -42,7 +44,8 @@ class ReportesRemoteDatasource {
 
   /// Detalle completo con sus fotos: el backend lo da si es tuyo o si ya está verificado.
   Future<ReporteCiudadano> detalle(String id) async =>
-      ReporteCiudadano.fromJson(await _api.get<Map<String, dynamic>>(Endpoints.reporte(id)));
+      ReporteCiudadano.fromJson(
+          await _api.get<Map<String, dynamic>>(Endpoints.reporte(id)));
 
   /// Para el ciudadano, GET /reportes devuelve solo los suyos.
   Future<List<ReporteCiudadano>> misReportes() async {

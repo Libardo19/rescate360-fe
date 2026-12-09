@@ -28,6 +28,9 @@ class _ReportarIncidenteScreenState
   static const int _maxAdjuntos = 4;
 
   final _formKey = GlobalKey<FormState>();
+  final _direccionCtrl = TextEditingController();
+  String? get _direccion =>
+      _direccionCtrl.text.trim().isEmpty ? null : _direccionCtrl.text.trim();
   final _descripcionCtrl = TextEditingController();
   // Cuando elige "Otro": el tipo de emergencia escrito por el ciudadano
   final _otroTipoCtrl = TextEditingController();
@@ -42,6 +45,7 @@ class _ReportarIncidenteScreenState
 
   @override
   void dispose() {
+    _direccionCtrl.dispose();
     _descripcionCtrl.dispose();
     _otroTipoCtrl.dispose();
     super.dispose();
@@ -214,6 +218,7 @@ class _ReportarIncidenteScreenState
     final error = await ref.read(reportesCiudadanoProvider.notifier).crear(
       tipo: tipo,
       descripcion: _descripcionCtrl.text.trim(),
+      direccion: _direccion,
       lat: _posicion!.lat,
       lng: _posicion!.lng,
       archivos: [for (final a in _adjuntos) a.archivo],
@@ -231,13 +236,18 @@ class _ReportarIncidenteScreenState
   /// teléfonos cercanos con RESCATE360; el primero que tenga internet lo sube.
   Future<void> _guardarSinConexion(String tipo) async {
     final descripcion = _descripcionCtrl.text.trim();
+    if (descripcion.length > ReporteOffline.maximoDescripcion) {
+      setState(() => _enviando = false);
+      _avisar(
+          'Para enviarlo sin conexión, reduce la descripción a ${ReporteOffline.maximoDescripcion} caracteres.');
+      return;
+    }
     final problema = await ref.read(sinConexionProvider.notifier).encolar(
           'reporte',
           reporte: ReporteOffline(
             tipo: tipo,
-            descripcion: descripcion.length > ReporteOffline.maximoDescripcion
-                ? descripcion.substring(0, ReporteOffline.maximoDescripcion)
-                : descripcion,
+            descripcion: descripcion,
+            direccion: _direccion,
           ),
           lat: _posicion!.lat,
           lng: _posicion!.lng,
@@ -302,6 +312,14 @@ class _ReportarIncidenteScreenState
                   validador: _validarDescripcion,
                 ),
                 const SizedBox(height: 20),
+                CampoTexto(
+                  etiqueta: 'Dirección o referencia (opcional)',
+                  controlador: _direccionCtrl,
+                  validador: (valor) => (valor ?? '').trim().length > 50
+                      ? 'Máximo 50 caracteres'
+                      : null,
+                ),
+                const SizedBox(height: 12),
                 CampoUbicacion(
                   seleccionada: _ubicacionActual,
                   onTap: _usarUbicacion,

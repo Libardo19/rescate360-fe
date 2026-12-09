@@ -14,6 +14,7 @@ class ReportesRepository {
   Future<ReporteCiudadano> crear({
     required String tipo,
     required String descripcion,
+    String? direccion,
     required double lat,
     required double lng,
     required List<XFile> archivos,
@@ -21,6 +22,7 @@ class ReportesRepository {
       _remoto.crear(
           tipo: tipo,
           descripcion: descripcion,
+          direccion: direccion,
           lat: lat,
           lng: lng,
           archivos: archivos);

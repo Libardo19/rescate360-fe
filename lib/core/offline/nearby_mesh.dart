@@ -7,6 +7,11 @@ import 'package:uuid/uuid.dart';
 import 'mensaje_offline.dart';
 import 'offline_queue.dart';
 
+typedef RecepcionBluetooth = ({
+  String receptorId,
+  List<MensajeOffline> mensajes,
+});
+
 class EstadoRelevo {
   const EstadoRelevo(
       {this.encontrados = 0,
@@ -24,6 +29,7 @@ class NearbyMesh {
   final OfflineQueue _cola;
   final _nearby = Nearby();
   final _recibidos = StreamController<int>.broadcast();
+  final _reportes = StreamController<RecepcionBluetooth>.broadcast();
   final _cambios = StreamController<EstadoRelevo>.broadcast();
   final _conectados = <String>{};
   final _encontrados = <String, String>{};
@@ -38,6 +44,7 @@ class NearbyMesh {
   EstadoRelevo _estado = const EstadoRelevo();
 
   Stream<int> get recibidos => _recibidos.stream;
+  Stream<RecepcionBluetooth> get reportes => _reportes.stream;
   Stream<EstadoRelevo> get cambios => _cambios.stream;
   EstadoRelevo get estado => _estado;
   bool get activo => _activo;
@@ -57,7 +64,8 @@ class NearbyMesh {
   Future<bool> iniciar(
       {required String miUsuarioId, required String nombre}) async {
     if (_inicio != null) return _inicio!;
-    if (_activo) return true;
+    if (_activo && _miUsuarioId == miUsuarioId) return true;
+    if (_activo) await detener();
     final inicio = _iniciar(miUsuarioId, nombre);
     _inicio = inicio;
     try {
@@ -231,9 +239,11 @@ class NearbyMesh {
 
   void _alRecibir(String id, Payload payload) {
     final bytes = payload.bytes;
+    final receptorId = _miUsuarioId;
     if (payload.type != PayloadType.BYTES ||
         bytes == null ||
-        _miUsuarioId == null) {
+        receptorId == null ||
+        !_activo) {
       return;
     }
     // Serializa los lotes entrantes para conservar lo recibido por varios pares.
@@ -241,18 +251,33 @@ class NearbyMesh {
       try {
         final lista = MensajeOffline.desdeLoteBytes(bytes);
         final nuevos =
-            await _cola.agregarAjenos(lista, miUsuarioId: _miUsuarioId!);
-        _totalRecibidos += nuevos;
+            await _cola.agregarAjenos(lista, miUsuarioId: receptorId);
+        _totalRecibidos += nuevos.length;
         final mismaCuenta =
             lista.isNotEmpty && lista.every((m) => m.usuarioId == _miUsuarioId);
-        _informar(nuevos > 0
-            ? 'Se recibieron $nuevos mensajes por Nearby.'
+        _informar(nuevos.isNotEmpty
+            ? 'Se recibieron ${nuevos.length} mensajes por Nearby.'
             : mismaCuenta
                 ? 'Lote recibido de tu misma cuenta. Usa cuentas distintas para probar el relevo.'
                 : 'Lote recibido sin mensajes nuevos. Puede ser repetido o vencido.');
-        if (nuevos > 0) {
-          _recibidos.add(nuevos);
-          await compartir(excepto: id);
+        if (nuevos.isNotEmpty) {
+          final retransmision = compartir(excepto: id);
+          final reportes = nuevos.where((m) => m.reporte != null).toList();
+          if (reportes.isNotEmpty) {
+            try {
+              final ineditos =
+                  await _cola.guardarReportesRecibidos(receptorId, reportes);
+              if (ineditos.isNotEmpty) {
+                _reportes.add((receptorId: receptorId, mensajes: ineditos));
+              }
+            } catch (_) {
+              _informar(
+                  'No se pudo guardar el historial de reportes de este teléfono.');
+              _reportes.add((receptorId: receptorId, mensajes: reportes));
+            }
+          }
+          await retransmision;
+          _recibidos.add(nuevos.length);
         }
       } on FormatException {
         _informar('Se rechazó un lote recibido por formato o tamaño inválido.');

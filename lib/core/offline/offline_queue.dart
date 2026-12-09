@@ -88,8 +88,8 @@ class OfflineQueue {
   Future<void> agregarPropio(MensajeOffline mensaje) async => _mutar(() async =>
       _escribir(_propios, [...await propios(), mensaje], ajena: false));
 
-  /// Guarda los que llegaron por Bluetooth y no se conocían. Devuelve cuántos eran nuevos.
-  Future<int> agregarAjenos(Iterable<MensajeOffline> recibidos,
+  /// Guarda los que llegaron por Bluetooth y no se conocían. Devuelve los mensajes nuevos con el salto local.
+  Future<List<MensajeOffline>> agregarAjenos(Iterable<MensajeOffline> recibidos,
           {required String miUsuarioId}) =>
       _mutar(() async {
         final conocidos = {for (final m in await todos()) m.uuidOrigen};
@@ -104,7 +104,30 @@ class OfflineQueue {
         if (nuevos.isNotEmpty) {
           await _escribir(_ajenos, [...await ajenos(), ...nuevos], ajena: true);
         }
-        return nuevos.length;
+        return nuevos;
+      });
+
+  Future<List<MensajeOffline>> reportesRecibidos(String receptorId) async {
+    final contenido = await _storage.leerReportesRecibidos(receptorId);
+    if (contenido == null) return [];
+    final lista = jsonDecode(contenido) as List<dynamic>;
+    return lista
+        .map((json) => MensajeOffline.fromJson(json as Map<String, dynamic>))
+        .where((m) => m.reporte != null && !m.vencido)
+        .toList();
+  }
+
+  Future<List<MensajeOffline>> guardarReportesRecibidos(
+          String receptorId, List<MensajeOffline> lote) =>
+      _mutar(() async {
+        final anteriores = await reportesRecibidos(receptorId);
+        final ids = anteriores.map((m) => m.uuidOrigen).toSet();
+        final nuevos = lote.where((m) => ids.add(m.uuidOrigen)).toList();
+        if (nuevos.isEmpty) return nuevos;
+        final recientes = [...nuevos.reversed, ...anteriores].take(maximo);
+        await _storage.guardarReportesRecibidos(
+            receptorId, jsonEncode([for (final m in recientes) m.toJson()]));
+        return nuevos;
       });
 
   /// Quita los que el backend ya recibió (aceptados, duplicados o rechazados para siempre).

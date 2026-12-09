@@ -51,6 +51,12 @@ class SecureStorage {
   Future<void> borrarColaOffline({required bool ajena}) =>
       _storage.delete(key: ajena ? _colaOfflineAjena : _colaOfflinePropia);
 
+  Future<String?> leerReportesRecibidos(String receptorId) =>
+      _storage.read(key: 'reportes_bluetooth_$receptorId');
+
+  Future<void> guardarReportesRecibidos(String receptorId, String json) =>
+      _storage.write(key: 'reportes_bluetooth_$receptorId', value: json);
+
   Future<void> borrarSesion() async {
     await _storage.delete(key: _llaveOffline);
     await _storage.delete(key: _access);
